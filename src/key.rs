@@ -356,6 +356,25 @@ impl ValkeyKeyWritable {
         }
     }
 
+    /// Sets the key's value from an existing `ValkeyString` without copying.
+    /// `RedisModule_StringSet` retains its own reference, so the caller
+    /// keeps ownership of `val`.
+    pub fn set_string(&self, val: &ValkeyString) -> ValkeyResult {
+        match raw::string_set(self.key_inner, val.inner) {
+            raw::Status::Ok => VALKEY_OK,
+            raw::Status::Err => Err(ValkeyError::Str("Error while setting key")),
+        }
+    }
+
+    /// Sets the key's value from a byte slice.
+    pub fn write_bytes(&self, val: &[u8]) -> ValkeyResult {
+        let val_str = ValkeyString::create_from_slice(self.ctx, val);
+        match raw::string_set(self.key_inner, val_str.inner) {
+            raw::Status::Ok => VALKEY_OK,
+            raw::Status::Err => Err(ValkeyError::Str("Error while setting key")),
+        }
+    }
+
     /// # Panics
     ///
     /// Will panic if `RedisModule_DeleteKey` is missing in redismodule.h
